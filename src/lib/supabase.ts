@@ -14,18 +14,16 @@ import {
 import { initialInterns } from '../data/seedData';
 import { toLocalDateString } from '../utils/dateFilterUtils';
 
-const rawUrl = import.meta.env.VITE_SUPABASE_URL;
-// Ensure valid project URL: if unset, placeholder, or pointing to old non-existent project ref, use active project
-const supabaseUrl = (rawUrl && !rawUrl.includes('kvkecqfyufubwpmpbavi') && !rawUrl.includes('your-project-id'))
-  ? rawUrl
-  : 'https://dwwtnkcgrvrkzyyoodyw.supabase.co';
+const rawUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
+const supabaseUrl = rawUrl || 'https://your-project-id.supabase.co';
 
-const rawKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
-const supabaseKey = (rawKey && !rawKey.includes('your-supabase-anon-key'))
-  ? rawKey
-  : 'sb_publishable_nh3umG-cr1wM_tjqPgsrhQ_zc2W8ezs';
+const rawKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY)?.trim();
+const supabaseKey = rawKey || 'your-supabase-anon-key';
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
+export const isSupabaseConfigured =
+  Boolean(rawUrl && rawKey) &&
+  !supabaseUrl.includes('your-project-id') &&
+  !supabaseKey.includes('your-supabase-anon-key');
 
 export const supabase = createClient(supabaseUrl, supabaseKey);
 

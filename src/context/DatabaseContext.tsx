@@ -278,6 +278,8 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const refetchProducts = async () => {
     setIsLoadingProducts(true);
     try {
+      if (!isSupabaseConfigured) return;
+
       const { data, error } = await supabase
         .from('products')
         .select('*')
