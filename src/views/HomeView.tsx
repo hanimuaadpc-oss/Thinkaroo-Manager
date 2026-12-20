@@ -20,7 +20,7 @@ import {
 import { useDatabase } from '../context/DatabaseContext';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import { NavTab } from '../components/layout/Sidebar';
-import { canAccessTab } from '../utils/permissions';
+import { canAccessTab, isInternRole } from '../utils/permissions';
 
 interface HomeViewProps {
   onNavigateTab: (tab: NavTab) => void;
@@ -186,19 +186,21 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTab, onNewSaleClic
 
       {/* Compact Quick Summary Bar */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-        <div className="tk-card" style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Today's Sales
+        {!isInternRole(currentIntern?.role) && (
+          <div className="tk-card" style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Today's Sales
+              </div>
+              <div style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-main)', marginTop: '2px' }}>
+                {formatCurrency(todaySalesStats.totalAmount)}
+              </div>
             </div>
-            <div style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-main)', marginTop: '2px' }}>
-              {formatCurrency(todaySalesStats.totalAmount)}
+            <div style={{ width: '34px', height: '34px', borderRadius: '8px', background: '#FFF7ED', color: 'var(--primary-orange)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <TrendingUp size={16} />
             </div>
           </div>
-          <div style={{ width: '34px', height: '34px', borderRadius: '8px', background: '#FFF7ED', color: 'var(--primary-orange)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <TrendingUp size={16} />
-          </div>
-        </div>
+        )}
 
         <div className="tk-card" style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>

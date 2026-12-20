@@ -23,6 +23,7 @@ import {
 import { useDatabase } from '../context/DatabaseContext';
 import { BusinessSettings } from '../types';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { isInternRole } from '../utils/permissions';
 
 export const SettingsView: React.FC = () => {
   const { 
@@ -34,6 +35,7 @@ export const SettingsView: React.FC = () => {
   } = useDatabase();
 
   const isAdmin = currentIntern?.role === 'ADMIN';
+  const isIntern = isInternRole(currentIntern?.role);
 
   const [formSettings, setFormSettings] = useState<BusinessSettings>(settings);
   const [newCatInput, setNewCatInput] = useState('');
@@ -93,7 +95,11 @@ export const SettingsView: React.FC = () => {
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
-    updateSettings(formSettings);
+    if (isIntern) {
+      updateSettings({ categories: formSettings.categories });
+    } else {
+      updateSettings(formSettings);
+    }
     setSaveSuccess(true);
     setTimeout(() => setSaveSuccess(false), 2500);
   };
@@ -145,7 +151,9 @@ export const SettingsView: React.FC = () => {
             Settings & Business Profile
           </h2>
           <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-            Thinkaroo brand configuration, commission rates, and safe data management
+            {isIntern
+              ? 'Manage your personal password and product categories'
+              : 'Thinkaroo brand configuration, commission rates, and safe data management'}
           </p>
         </div>
 
@@ -159,6 +167,7 @@ export const SettingsView: React.FC = () => {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         {/* Brand Identity & Logo Preview */}
+        {!isIntern && (
         <div className="tk-card">
           <div className="tk-card-header">
             <span style={{ fontSize: '14px', fontWeight: 700 }}>Brand Identity & Palette</span>
@@ -202,6 +211,7 @@ export const SettingsView: React.FC = () => {
             </div>
           </div>
         </div>
+        )}
 
         {/* Account Security & Personal Password Card */}
         <div 
@@ -409,6 +419,7 @@ export const SettingsView: React.FC = () => {
         </div>
 
         {/* Supabase Database Integration Card */}
+        {!isIntern && (
         <div className="tk-card">
           <div className="tk-card-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -455,11 +466,13 @@ export const SettingsView: React.FC = () => {
             </div>
           </div>
         </div>
+        )}
 
         {/* Business Settings Form */}
         <form onSubmit={handleSaveSettings}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {/* Business & School Profile */}
+            {!isIntern && (
             <div className="tk-card">
             <div className="tk-card-header">
               <span style={{ fontSize: '14px', fontWeight: 700 }}>School & Enterprise Information</span>
@@ -518,8 +531,10 @@ export const SettingsView: React.FC = () => {
               </div>
             </div>
           </div>
+          )}
 
           {/* Commission & Inventory Defaults */}
+          {!isIntern && (
           <div className="tk-card">
             <div className="tk-card-header">
               <span style={{ fontSize: '14px', fontWeight: 700 }}>Commission & Inventory Defaults</span>
@@ -561,6 +576,7 @@ export const SettingsView: React.FC = () => {
               </div>
             </div>
           </div>
+          )}
 
           {/* Product Categories Manager */}
           <div className="tk-card">
@@ -614,6 +630,7 @@ export const SettingsView: React.FC = () => {
           </div>
 
           {/* Receipt / Invoice Settings */}
+          {!isIntern && (
           <div className="tk-card">
             <div className="tk-card-header">
               <span style={{ fontSize: '14px', fontWeight: 700 }}>Bill & Receipt Customization</span>
@@ -642,12 +659,13 @@ export const SettingsView: React.FC = () => {
               </div>
             </div>
           </div>
+          )}
 
           {/* Save Button */}
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <button type="submit" className="btn-primary" style={{ padding: '10px 24px', fontSize: '14px' }}>
               <Save size={16} />
-              <span>Save Settings</span>
+              <span>{isIntern ? 'Save Categories' : 'Save Settings'}</span>
             </button>
           </div>
         </div>
@@ -655,6 +673,7 @@ export const SettingsView: React.FC = () => {
     </div>
 
       {/* Extreme Safety Data Management & Reset Section */}
+      {!isIntern && (
       <div className="tk-card" style={{ marginTop: '30px', border: '1px solid #FECACA' }}>
         <div className="tk-card-header" style={{ background: '#FEF2F2' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -762,9 +781,10 @@ export const SettingsView: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
 
       {/* Confirmation Modal */}
-      {resetModalMode && (
+      {!isIntern && resetModalMode && (
         <div className="modal-overlay" onClick={() => setResetModalMode(null)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '440px' }}>
             <div className="modal-header" style={{ background: '#FEF2F2' }}>

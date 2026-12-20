@@ -930,6 +930,8 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     movementType: MovementType,
     reason: string
   ) => {
+    if (currentIntern?.role === 'INTERN') return;
+
     const prod = products.find(p => p.id === productId);
     if (!prod) return;
 
@@ -1726,7 +1728,14 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Settings
   const updateSettings = async (newSettings: Partial<BusinessSettings>) => {
-    const updated = { ...settings, ...newSettings };
+    const allowedUpdates: Partial<BusinessSettings> =
+      currentIntern?.role === 'INTERN'
+        ? (newSettings.categories !== undefined ? { categories: newSettings.categories } : {})
+        : newSettings;
+
+    if (Object.keys(allowedUpdates).length === 0) return;
+
+    const updated = { ...settings, ...allowedUpdates };
     setSettings(updated);
     saveState(STORAGE_KEYS.SETTINGS, updated);
 
@@ -1803,6 +1812,9 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Data Reset Options
   const resetDatabase = async (mode: 'DEMO' | 'SALES' | 'INVENTORY' | 'FULL'): Promise<{ success: boolean; error?: string }> => {
+    if (currentIntern?.role === 'INTERN') {
+      return { success: false, error: 'Permission denied: Interns cannot reset database data.' };
+    }
     try {
       if (mode === 'DEMO') {
         await refetchAll();

@@ -16,11 +16,13 @@ import {
 import { useDatabase } from '../context/DatabaseContext';
 import { Product, StockType, MovementType } from '../types';
 import { formatMovementType, formatDateTime } from '../utils/formatters';
+import { isInternRole } from '../utils/permissions';
 
 type StockFilter = 'ALL' | 'OWN_ONLY' | 'COMMISSION_ONLY' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 
 export const StockView: React.FC = () => {
-  const { products, stockMovements, adjustStock } = useDatabase();
+  const { products, stockMovements, adjustStock, currentIntern } = useDatabase();
+  const isIntern = isInternRole(currentIntern?.role);
 
   const [activeTab, setActiveTab] = useState<'inventory' | 'history'>('inventory');
   const [filter, setFilter] = useState<StockFilter>('ALL');
@@ -34,8 +36,9 @@ export const StockView: React.FC = () => {
   const [adjustIsAdd, setAdjustIsAdd] = useState<boolean>(true); // true = + add, false = - remove
   const [adjustReason, setAdjustReason] = useState('Stock Count Verification');
 
-  // Open adjustment modal for a specific product
+  // Open adjustment modal for a specific product (disabled for interns)
   const handleOpenAdjust = (p: Product) => {
+    if (isIntern) return;
     setSelectedProduct(p);
     setAdjustStockType(p.ownStock >= p.commissionStock ? 'OWN' : 'COMMISSION');
     setAdjustDelta(1);
@@ -46,7 +49,7 @@ export const StockView: React.FC = () => {
 
   const handleSaveAdjustment = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedProduct) return;
+    if (isIntern || !selectedProduct) return;
 
     const delta = adjustIsAdd ? Math.abs(adjustDelta) : -Math.abs(adjustDelta);
     adjustStock(
@@ -200,13 +203,13 @@ export const StockView: React.FC = () => {
                   <th style={{ color: 'var(--primary-orange)' }}>Commission Stock</th>
                   <th>Total Stock</th>
                   <th>Status</th>
-                  <th style={{ textAlign: 'right' }}>Actions</th>
+                  {!isIntern && <th style={{ textAlign: 'right' }}>Actions</th>}
                 </tr>
               </thead>
               <tbody>
                 {filteredProducts.length === 0 ? (
                   <tr>
-                    <td colSpan={8} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-light)' }}>
+                    <td colSpan={isIntern ? 7 : 8} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-light)' }}>
                       No stock matches the selected filter
                     </td>
                   </tr>
@@ -255,16 +258,18 @@ export const StockView: React.FC = () => {
                             <span className="badge badge-success">In Stock</span>
                           )}
                         </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <button
-                            onClick={() => handleOpenAdjust(p)}
-                            className="btn-secondary"
-                            style={{ padding: '5px 10px', fontSize: '12px' }}
-                          >
-                            <SlidersHorizontal size={13} />
-                            <span>Adjust</span>
-                          </button>
-                        </td>
+                        {!isIntern && (
+                          <td style={{ textAlign: 'right' }}>
+                            <button
+                              onClick={() => handleOpenAdjust(p)}
+                              className="btn-secondary"
+                              style={{ padding: '5px 10px', fontSize: '12px' }}
+                            >
+                              <SlidersHorizontal size={13} />
+                              <span>Adjust</span>
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     );
                   })
@@ -341,7 +346,7 @@ export const StockView: React.FC = () => {
       )}
 
       {/* Stock Adjustment Modal */}
-      {isAdjustModalOpen && selectedProduct && (
+      {!isIntern && isAdjustModalOpen && selectedProduct && (
         <div className="modal-overlay" onClick={() => setIsAdjustModalOpen(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
             <div className="modal-header">
