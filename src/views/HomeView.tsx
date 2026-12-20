@@ -20,6 +20,7 @@ import {
 import { useDatabase } from '../context/DatabaseContext';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import { NavTab } from '../components/layout/Sidebar';
+import { canAccessTab } from '../utils/permissions';
 
 interface HomeViewProps {
   onNavigateTab: (tab: NavTab) => void;
@@ -51,7 +52,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTab, onNewSaleClic
     ).length;
   }, [products]);
 
-  const shortcuts: {
+  const allShortcuts: {
     id: NavTab;
     title: string;
     icon: LucideIcon;
@@ -142,6 +143,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTab, onNewSaleClic
     }
   ];
 
+  const shortcuts = allShortcuts.filter(item => canAccessTab(currentIntern?.role, item.id));
+
   const recentLogs = useMemo(() => {
     return (activityLogs || []).slice(0, 4);
   }, [activityLogs]);
@@ -168,14 +171,16 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTab, onNewSaleClic
             <Zap size={15} />
             Launch POS
           </button>
-          <button
-            onClick={() => onNavigateTab('dashboard')}
-            className="btn-secondary"
-            style={{ padding: '8px 14px', fontSize: '13px', borderRadius: 'var(--radius-md)' }}
-          >
-            <LayoutDashboard size={15} />
-            Dashboard
-          </button>
+          {canAccessTab(currentIntern?.role, 'dashboard') && (
+            <button
+              onClick={() => onNavigateTab('dashboard')}
+              className="btn-secondary"
+              style={{ padding: '8px 14px', fontSize: '13px', borderRadius: 'var(--radius-md)' }}
+            >
+              <LayoutDashboard size={15} />
+              Dashboard
+            </button>
+          )}
         </div>
       </div>
 
@@ -301,13 +306,15 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTab, onNewSaleClic
             <Activity size={16} style={{ color: 'var(--primary-blue)' }} />
             <h3 style={{ fontSize: '13.5px', fontWeight: 700 }}>Recent Activity</h3>
           </div>
-          <button
-            onClick={() => onNavigateTab('reports')}
-            className="btn-ghost"
-            style={{ fontSize: '12px', padding: '2px 6px' }}
-          >
-            View All &rarr;
-          </button>
+          {canAccessTab(currentIntern?.role, 'reports') && (
+            <button
+              onClick={() => onNavigateTab('reports')}
+              className="btn-ghost"
+              style={{ fontSize: '12px', padding: '2px 6px' }}
+            >
+              View All &rarr;
+            </button>
+          )}
         </div>
         <div className="tk-card-body" style={{ padding: '8px 16px 12px' }}>
           {recentLogs.length === 0 ? (

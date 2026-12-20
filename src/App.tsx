@@ -5,6 +5,7 @@ import { Header } from './components/layout/Header';
 import { BottomNav } from './components/layout/BottomNav';
 import { LoginModal } from './components/auth/LoginModal';
 import { AccessDeniedModal } from './components/auth/AccessDeniedModal';
+import { canAccessTab } from './utils/permissions';
 
 // Views
 import { HomeView } from './views/HomeView';
@@ -44,15 +45,18 @@ const getInitialTab = (): NavTab => {
 };
 
 export const App: React.FC = () => {
-  const { isAuthenticated, isAccessDenied } = useDatabase();
+  const { isAuthenticated, isAccessDenied, currentIntern } = useDatabase();
   const [currentTab, setCurrentTabState] = useState<NavTab>(getInitialTab);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
+  const userRole = currentIntern?.role;
+
   // Helper to change tab & sync with URL hash so direct navigation/refresh works
   const setCurrentTab = (tab: NavTab) => {
-    setCurrentTabState(tab);
-    if (window.location.hash !== `#${tab}`) {
-      window.location.hash = tab;
+    const safeTab: NavTab = canAccessTab(userRole, tab) ? tab : 'home';
+    setCurrentTabState(safeTab);
+    if (window.location.hash !== `#${safeTab}`) {
+      window.location.hash = safeTab;
     }
   };
 
@@ -60,20 +64,32 @@ export const App: React.FC = () => {
     const handleHashChange = () => {
       const rawHash = window.location.hash.replace('#', '').trim().toLowerCase();
       if (VALID_TABS.includes(rawHash as NavTab)) {
-        setCurrentTabState(rawHash as NavTab);
+        const targetTab = rawHash as NavTab;
+        if (canAccessTab(userRole, targetTab)) {
+          setCurrentTabState(targetTab);
+        } else {
+          setCurrentTabState('home');
+          window.location.hash = 'home';
+        }
       }
     };
 
     window.addEventListener('hashchange', handleHashChange);
 
-    // Sync initial hash if absent
+    // Sync initial hash or redirect away from restricted tabs for interns
     const rawHash = window.location.hash.replace('#', '').trim().toLowerCase();
-    if (!VALID_TABS.includes(rawHash as NavTab)) {
-      window.location.hash = currentTab;
+    if (!VALID_TABS.includes(rawHash as NavTab) || !canAccessTab(userRole, rawHash as NavTab)) {
+      const fallbackTab = canAccessTab(userRole, currentTab) ? currentTab : 'home';
+      if (currentTab !== fallbackTab) {
+        setCurrentTabState(fallbackTab);
+      }
+      if (window.location.hash !== `#${fallbackTab}`) {
+        window.location.hash = fallbackTab;
+      }
     }
 
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+  }, [userRole]);
 
   // Quick action from header to jump straight to POS terminal
   const handleNewSaleClick = () => {
@@ -127,22 +143,22 @@ export const App: React.FC = () => {
               onNewSaleClick={handleNewSaleClick}
             />
           )}
-          {currentTab === 'dashboard' && (
+          {currentTab === 'dashboard' && canAccessTab(userRole, 'dashboard') && (
             <DashboardView
               onNavigateTab={(tab) => setCurrentTab(tab)}
               onNewSaleClick={handleNewSaleClick}
             />
           )}
-          {currentTab === 'products' && <ProductsView />}
-          {currentTab === 'stock' && <StockView />}
-          {currentTab === 'purchase' && <PurchaseView />}
-          {currentTab === 'sales' && <SalesView />}
-          {currentTab === 'customers' && <CustomersView />}
-          {currentTab === 'expenses' && <ExpensesView />}
-          {currentTab === 'wastage' && <WastageView />}
-          {currentTab === 'reports' && <ReportsView />}
-          {currentTab === 'interns' && <InternsView />}
-          {currentTab === 'settings' && <SettingsView />}
+          {currentTab === 'products' && canAccessTab(userRole, 'products') && <ProductsView />}
+          {currentTab === 'stock' && canAccessTab(userRole, 'stock') && <StockView />}
+          {currentTab === 'purchase' && canAccessTab(userRole, 'purchase') && <PurchaseView />}
+          {currentTab === 'sales' && canAccessTab(userRole, 'sales') && <SalesView />}
+          {currentTab === 'customers' && canAccessTab(userRole, 'customers') && <CustomersView />}
+          {currentTab === 'expenses' && canAccessTab(userRole, 'expenses') && <ExpensesView />}
+          {currentTab === 'wastage' && canAccessTab(userRole, 'wastage') && <WastageView />}
+          {currentTab === 'reports' && canAccessTab(userRole, 'reports') && <ReportsView />}
+          {currentTab === 'interns' && canAccessTab(userRole, 'interns') && <InternsView />}
+          {currentTab === 'settings' && canAccessTab(userRole, 'settings') && <SettingsView />}
         </main>
 
         {/* Fixed Mobile Bottom Navigation Bar */}

@@ -19,6 +19,7 @@ import {
   LucideIcon
 } from 'lucide-react';
 import { useDatabase } from '../../context/DatabaseContext';
+import { canAccessTab } from '../../utils/permissions';
 
 export type NavTab = 
   | 'home'
@@ -55,7 +56,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     p => (p.ownStock + p.commissionStock) <= p.minStockAlert && (p.ownStock + p.commissionStock) > 0
   ).length;
 
-  const navItems: { id: NavTab; label: string; icon: LucideIcon; badge?: number | string; badgeColor?: string }[] = [
+  const allNavItems: { id: NavTab; label: string; icon: LucideIcon; badge?: number | string; badgeColor?: string }[] = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'products', label: 'Products', icon: Package, badge: products.length },
@@ -69,6 +70,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'interns', label: 'Interns', icon: GraduationCap },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
+
+  const navItems = allNavItems.filter(item => canAccessTab(currentIntern?.role, item.id));
 
   return (
     <>
