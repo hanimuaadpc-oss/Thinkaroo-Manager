@@ -29,6 +29,7 @@ import {
 import { useDatabase } from '../context/DatabaseContext';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import { DateRangeFilterControls } from '../components/common/DateRangeFilterControls';
+import { calculateProfitMetrics } from '../utils/profitUtils';
 
 type DateFilterOption = 'today' | '7days' | '30days' | 'thisMonth' | 'all';
 
@@ -73,15 +74,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab, onN
       .filter(s => (s.date || s.createdAt).slice(0, 10) === todayStr)
       .reduce((sum, s) => sum + s.total, 0);
 
-    const totalSales = fSales.reduce((sum, s) => sum + s.total, 0);
-    const ownSales = fSales.reduce((sum, s) => sum + s.ownSalesTotal, 0);
-    const commissionSales = fSales.reduce((sum, s) => sum + s.commissionSalesTotal, 0);
-    const commissionEarned = fSales.reduce((sum, s) => sum + s.commissionEarnedTotal, 0);
-    const purchaseValue = fPurchases.reduce((sum, p) => sum + p.totalAmount, 0);
-    const totalExpenses = fExpenses.reduce((sum, e) => sum + e.amount, 0);
+    const {
+      totalSales,
+      ownSales,
+      commissionSales,
+      commissionEarned,
+      purchaseValue,
+      totalExpenses,
+      grossProfit,
+      netProfit,
+    } = calculateProfitMetrics({
+      sales: fSales,
+      purchases: fPurchases,
+      expenses: fExpenses,
+    });
     const totalWastageLoss = fWastages.reduce((sum, w) => sum + w.totalLoss, 0);
-
-    const netProfit = fSales.reduce((sum, s) => sum + s.netThinkarooProfit, 0) - totalExpenses - totalWastageLoss;
 
     return {
       todaySales,
@@ -92,6 +99,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab, onN
       purchaseValue,
       totalExpenses,
       totalWastageLoss,
+      grossProfit,
       netProfit,
       salesCount: fSales.length,
       filteredSales: fSales,
@@ -434,7 +442,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab, onN
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
                 <span style={{ color: 'var(--text-secondary)' }}>Gross Business Margin:</span>
                 <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>
-                  {formatCurrency(filteredData.filteredSales.reduce((sum, s) => sum + s.netThinkarooProfit, 0))}
+                  {formatCurrency(filteredData.grossProfit)}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>

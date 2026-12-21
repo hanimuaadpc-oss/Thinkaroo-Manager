@@ -20,6 +20,7 @@ import { formatCurrency, formatDate, formatDateTime } from '../utils/formatters'
 import { exportToCSV } from '../utils/exportUtils';
 import { Sale } from '../types';
 import { DateRangeFilterControls } from '../components/common/DateRangeFilterControls';
+import { calculateProfitMetrics } from '../utils/profitUtils';
 
 type ReportTab = 'financial' | 'commission' | 'sales' | 'purchases' | 'stock' | 'expenses' | 'wastage';
 
@@ -52,22 +53,24 @@ export const ReportsView: React.FC = () => {
     const fExpenses = expenses.filter(e => isDateWithinFilter(e.date || e.createdAt));
     const fWastages = wastages.filter(w => isDateWithinFilter(w.date || w.createdAt));
 
-    const totalSales = fSales.reduce((s, x) => s + x.total, 0);
-    const ownSales = fSales.reduce((s, x) => s + x.ownSalesTotal, 0);
-    const commissionSales = fSales.reduce((s, x) => s + x.commissionSalesTotal, 0);
-    const commissionEarned = fSales.reduce((s, x) => s + x.commissionEarnedTotal, 0);
-    const ownerPayout = fSales.reduce((s, x) => s + x.ownerAmountTotal, 0);
-    const ownProductProfit = fSales.reduce((s, x) => s + x.netThinkarooProfit, 0) - commissionEarned;
-
-    const totalPurchases = fPurchases.reduce((s, x) => s + x.totalAmount, 0);
-    const ownPurchases = fPurchases.filter(p => p.type === 'OWN').reduce((s, x) => s + x.totalAmount, 0);
-    const commPurchases = fPurchases.filter(p => p.type === 'COMMISSION').reduce((s, x) => s + x.totalAmount, 0);
-
-    const totalExpenses = fExpenses.reduce((s, x) => s + x.amount, 0);
+    const {
+      totalSales,
+      ownSales,
+      commissionSales,
+      commissionEarned,
+      ownerPayout,
+      purchaseValue: totalPurchases,
+      ownPurchases,
+      commPurchases,
+      totalExpenses,
+      grossProfit: grossMargin,
+      netProfit: netBusinessResult,
+    } = calculateProfitMetrics({
+      sales: fSales,
+      purchases: fPurchases,
+      expenses: fExpenses,
+    });
     const totalWastage = fWastages.reduce((s, x) => s + x.totalLoss, 0);
-
-    const grossMargin = fSales.reduce((s, x) => s + x.netThinkarooProfit, 0);
-    const netBusinessResult = grossMargin - totalExpenses - totalWastage;
 
     return {
       sales: fSales,
